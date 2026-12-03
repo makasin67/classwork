@@ -22,8 +22,26 @@ class MyFirstArcadeGame(arcade.Window):
             'y': SCREEN_HEIGHT // 2,
             'radius': 20,
             'color': arcade.color.BABY_POWDER,
-            'speed': 3000
+            'speed': 500
         }
+
+        # Таймер
+        self.current_score = arcade.Text(f"Счет: {self.score}",
+                                         10,
+                                         SCREEN_HEIGHT - 30,
+                                         arcade.color.BABY_PINK,
+                                         20,
+                                         batch=self.batch)
+
+        self.current_time = arcade.Text(f"Время: {self.game_time}",
+                                         SCREEN_WIDTH - 150,
+                                         SCREEN_HEIGHT - 30,
+                                         arcade.color.BABY_PINK,
+                                         20,
+                                         batch=self.batch)
+
+        self.spawn_timer = arcade.schedule(self.spawn_ball, 1.5)
+        self.game_timer = arcade.schedule(self.update_game_time, 1.0)
 
     def spawn_ball(self, delta_time=0):
         """Создает новый шарик"""
@@ -36,9 +54,8 @@ class MyFirstArcadeGame(arcade.Window):
             print(f"Игра окончена! Счет: {self.score}")
             arcade.close_window()
         # Изменение текущих объектов:
-        # self.current_score.text
-        #
-
+        self.current_score.text = f'Счет: {self.score}'
+        self.current_time.text = f'Время: {self.score}'
 
     def on_key_press(self, symbol: int, modifiers: int) -> EVENT_HANDLE_STATE:
         self.keys_pressed.add(symbol)
@@ -47,11 +64,13 @@ class MyFirstArcadeGame(arcade.Window):
         if symbol in self.keys_pressed:
             self.keys_pressed.remove(symbol)
 
-
     def on_draw(self):
         self.clear()
         # Игрок
         arcade.draw_circle_filled(self.player['x'], self.player['y'], self.player['radius'], self.player['color'])
+
+        # Интерфейс
+        self.batch.draw()
 
     def on_update(self, delta_time: float) -> bool | None:
         # Движение игрока
