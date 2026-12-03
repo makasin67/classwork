@@ -2,6 +2,8 @@ import arcade
 from data.config import *
 from pyglet.event import EVENT_HANDLE_STATE
 from pyglet.graphics import Batch
+import random
+import math
 
 
 class MyFirstArcadeGame(arcade.Window):
@@ -43,9 +45,26 @@ class MyFirstArcadeGame(arcade.Window):
         self.spawn_timer = arcade.schedule(self.spawn_ball, 1.5)
         self.game_timer = arcade.schedule(self.update_game_time, 1.0)
 
+        # Начальные шарики (боты)
+
+        self.balls = []
+        for i in range(7):
+            self.spawn_ball()
+
     def spawn_ball(self, delta_time=0):
         """Создает новый шарик"""
-        pass
+        r = random.randint(10, 20)
+        ball = {
+            'x': random.randint(r, SCREEN_WIDTH - r),
+            'y': random.randint(r, SCREEN_HEIGHT - r),
+            'radius': r,
+            'color': arcade.types.Color.random(),
+            'dx': random.uniform(-100, 100),
+            'dy': random.uniform(-100, 100)
+        }
+        self.balls.append(ball)
+
+
 
     def update_game_time(self, delta_time):
         """Обновление игрового времени"""
@@ -68,6 +87,10 @@ class MyFirstArcadeGame(arcade.Window):
         self.clear()
         # Игрок
         arcade.draw_circle_filled(self.player['x'], self.player['y'], self.player['radius'], self.player['color'])
+        # Рисуем шарики
+        for ball in self.balls:
+            arcade.draw_circle_filled(ball['x'], ball['y'],
+                                      ball['radius'], ball['color'])
 
         # Интерфейс
         self.batch.draw()
@@ -93,6 +116,31 @@ class MyFirstArcadeGame(arcade.Window):
         self.player['y'] += dy
 
         # Ограничение в пределах экрана
+        r = self.player['radius']
+        self.player['x'] = max(r, min(SCREEN_WIDTH - r, self.player['x']))
+        self.player['y'] = max(r, min(SCREEN_HEIGHT - r, self.player['y']))
+
+        # Движение шариков
+        for ball in self.balls:
+            ball['x'] += ball['dx'] * delta_time
+            ball['y'] += ball['dy'] * delta_time
+
+            # Отскок от стен
+            if ball['x'] < ball['radius'] or ball['x'] > SCREEN_WIDTH - ball['radius']:
+                ball['dx'] *= -1
+            if ball['y'] < ball['radius'] or ball['y'] > SCREEN_HEIGHT - ball['radius']:
+                ball['dy'] *= -1
+
+            # Проверка столкновения с игроком
+            dist_x = ball['x'] - self.player['x']
+            dist_y = ball['y'] - self.player['y']
+            distance = math.sqrt(dist_x ** 2 + dist_y ** 2)
+
+            if distance < ball['radius'] + self.player['radius']:
+                self.balls.remove(ball)
+                self.score += int(30 / ball['radius'])  # Меньшие шарики дают больше очков
+                self.player['radius'] += 2  # Игрок растёт
+
 
     def on_close(self) -> None:
         arcade.unschedule(self.spaw_timer)
